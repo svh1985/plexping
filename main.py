@@ -28,12 +28,12 @@ def show_active_sessions(plex_url, plex_token):
         print(f"{datetime.now()} - Total active sessions: {total}")
 
         if total > 0:
+            subprocess.run(["ufw", "disable"])
             for session in sessions:
                 user = session.user.title if session.user else "Unknown"
                 title = session.title
                 media_type = session.type
                 print(f"{datetime.now()} -  - {user} is watching {title} ({media_type})")
-                subprocess.run(["ufw", "disable"])
         else:
             print(f"{datetime.now()} - No active sessions found.")
             subprocess.run(["ufw", "enable"])
