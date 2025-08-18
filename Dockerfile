@@ -14,6 +14,9 @@ RUN apk add --no-cache \
     py3-pip \
     nano
 
+RUN sed -i -E 's/^\s*-A\ ufw-before-input\ -p\ icmp\ --icmp-type.*ACCEPT\s*/#\ \0/g' /etc/ufw/before.rules
+RUN sed -i -E 's/^\s*-A\ ufw-before-forward\ -p\ icmp\ --icmp-type.*ACCEPT\s*/#\ \0/g' /etc/ufw/before.rules
+
 # Set the working directory
 WORKDIR /app
 
