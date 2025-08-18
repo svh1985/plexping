@@ -203,5 +203,3 @@ __marimo__/
 .streamlit/secrets.toml
 
 .DS_Store
-
-buildAndRun.sh
