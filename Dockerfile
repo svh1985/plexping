@@ -12,7 +12,8 @@ RUN apk add --no-cache \
     nftables \
     python3 \
     py3-pip \
-    nano
+    nano \
+    curl
 
 RUN sed -i -E 's/^\s*-A\ ufw-before-input\ -p\ icmp\ --icmp-type.*ACCEPT\s*/#\ \0/g' /etc/ufw/before.rules
 RUN sed -i -E 's/^\s*-A\ ufw-before-forward\ -p\ icmp\ --icmp-type.*ACCEPT\s*/#\ \0/g' /etc/ufw/before.rules
