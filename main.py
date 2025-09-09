@@ -24,8 +24,6 @@ if not PLEX_URL or not PLEX_TOKEN or PLEX_URL == 'http://default.local:32400' or
 print()
 print("--------------------------------------------------------------------------------------")
 print(f"{datetime.now()} - Starting Plex Active Sessions Monitor")
-# print(f"{datetime.now()} - UFW ", end='')
-# subprocess.run(["ufw", "status"])
 print(f"{datetime.now()} - Enabling UFW...")
 print(f"{datetime.now()} - UFW ", end='')
 subprocess.run(["ufw", "enable"])
@@ -52,9 +50,9 @@ def show_active_sessions(plex_url, plex_token):
         total = len(sessions)
 
         print(f"{datetime.now()} - Total active Plex sessions: {total}")
-
         if total > 0:
             for session in sessions:
+                print(session.user)
                 user = session.user.title if session.user else "Unknown"
                 title = session.title
                 media_type = session.type

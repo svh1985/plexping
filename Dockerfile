@@ -1,17 +1,26 @@
 # Use Alpine Linux as the base image
-FROM alpine:latest
+FROM debian:latest
 ENV PATH="$PATH:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 # Set environment variables
 ENV PLEX_URL=http://default.local:32400
 ENV PLEX_TOKEN=your_plex_token_here
 
 # Install necessary packages: bash, ufw, nftables, Python, and pip
-RUN apk add --no-cache \
+# RUN apk add --no-cache \
+#     bash \
+#     ufw \
+#     nftables \
+#     python3 \
+#     py3-pip \
+#     nano \
+#     curl
+
+RUN apt-get -y update && apt-get install -y --no-install-recommends \
     bash \
     ufw \
     nftables \
-    python3 \
-    py3-pip \
+    python3.13-venv \
+    python3-pip \
     nano \
     curl
 
