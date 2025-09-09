@@ -48,11 +48,11 @@ def show_active_sessions(plex_url, plex_token):
         plex = PlexServer(plex_url, plex_token)
         sessions = plex.sessions()
         total = len(sessions)
+        allowedUserFound = False
 
         print(f"{datetime.now()} - Total active Plex sessions: {total}")
         if total > 0:
             for session in sessions:
-                print(session.user)
                 user = session.user.title if session.user else "Unknown"
                 title = session.title
                 media_type = session.type
@@ -61,25 +61,26 @@ def show_active_sessions(plex_url, plex_token):
                     allowed = is_user_allowed(user)
                     print(f"{datetime.now()} - User: {user} is watching: {title} ({media_type}) | Allowed: {allowed}")
                     if allowed:
-                        print(f"{datetime.now()} - User: {user} is allowed. Disabling UFW...")
-                        print(f"{datetime.now()} - UFW: ", end='')
-                        subprocess.run(["ufw", "disable"])
-                    else:
-                        print(f"{datetime.now()} - User {user} is NOT allowlisted. Ignoring...")
+                        allowedUserFound = True
                 else:
+                    allowedUserFound = True
                     print(f"{datetime.now()} - User: {user} is watching: {title} ({media_type}) | Allowed: All users allowed")
-                    print(f"{datetime.now()} - User: {user} is allowed. Disabling UFW...")
-                    print(f"{datetime.now()} - UFW: ", end='')
-                    subprocess.run(["ufw", "disable"])
+
+            if allowedUserFound:
+                print(f"{datetime.now()} - Active Plex sessions of allowed users: Disabling UFW...")
+                print(f"{datetime.now()} - UFW: ", end='')
+                subprocess.run(["ufw", "disable"])
+            else:
+                print(f"{datetime.now()} - Active sessions found of NOT allowed users: Enabling UFW...")
+                print(f"{datetime.now()} - UFW: ", end='')
+                subprocess.run(["ufw", "enable"])
         else:
-            print(f"{datetime.now()} - No active sessions found: Enabling UFW...")
+            print(f"{datetime.now()} - No Active Plex sessions found: Enabling UFW...")
             print(f"{datetime.now()} - UFW: ", end='')
             subprocess.run(["ufw", "enable"])
 
     except Exception as e:
- 
         print(f"{datetime.now()} - Error occurred: {e}")
-
         print(f"{datetime.now()} - Enable UFW in case of error")
         print(f"{datetime.now()} - UFW: ", end='')
         subprocess.run(["ufw", "enable"])
