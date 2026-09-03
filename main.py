@@ -54,7 +54,9 @@ def show_active_sessions(plex_url, plex_token):
         print(f"{datetime.now()} - Total active Plex sessions: {total}")
         if total > 0:
             for session in sessions:
-                user = session.user.title if session.user else "Unknown"
+                # Use the username already embedded in the local session data instead of
+                # session.user, which lazily calls out to plex.tv and can hang/time out.
+                user = session.usernames[0] if session.usernames else "Unknown"
                 title = session.title
                 media_type = session.type
 

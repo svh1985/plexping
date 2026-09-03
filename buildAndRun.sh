@@ -14,7 +14,7 @@ if [ -n "$DOCKER_IP" ] && [ "$DOCKER_NETWORK" != "bridge" ]; then
   IP_ARGS=(--ip "$DOCKER_IP")
 fi
 
-docker run --privileged \
+docker run -d --privileged \
   --restart=unless-stopped \
   --log-opt max-size=10m --log-opt max-file=3 \
   -e PLEX_URL=$PLEX_URL -e PLEX_TOKEN=$PLEX_TOKEN -e PLEX_USERS_ALLOW_LIST=$PLEX_USERS_ALLOW_LIST -e CHECK_INTERVAL=$CHECK_INTERVAL \
