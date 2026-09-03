@@ -23,6 +23,12 @@ if not PLEX_URL or not PLEX_TOKEN or PLEX_URL == 'http://default.local:32400' or
     print(f"Exiting...")
     exit(1)
 
+# Get allow list from environment variable and split into a Python list
+ALLOW_LIST = [u.strip() for u in PLEX_USERS_ALLOW_LIST.split(',') if u.strip()]
+
+# Tracks the firewall state we last set, so we only call ufw when it actually needs to change.
+firewall_enabled = None
+
 def get_container_ip():
     try:
         result = subprocess.run(["hostname", "-I"], capture_output=True, text=True, check=True)
@@ -30,82 +36,85 @@ def get_container_ip():
     except Exception:
         return "unknown"
 
-print()
-print("--------------------------------------------------------------------------------------")
-print(f"{datetime.now()} - Starting Plex Active Sessions Monitor")
-print(f"{datetime.now()} - Container IP: {get_container_ip()} | Docker network: {DOCKER_NETWORK}")
-print(f"{datetime.now()} - Enabling UFW...")
-print(f"{datetime.now()} - UFW ", end='')
-subprocess.run(["ufw", "--force", "enable"])
-print(f"{datetime.now()} - Using Plex URL: {PLEX_URL}")
-print(f"{datetime.now()} - Using Plex Token: ...{PLEX_TOKEN[-4:]}")
-if USE_ALLOW_LIST:
-    print(f"{datetime.now()} - Using Allow List: {PLEX_USERS_ALLOW_LIST}")
-    
-else:
-    print(f"{datetime.now()} - Not using Allow List: All users are allowed")
-
-print(f"{datetime.now()} - Start monitoring for active sessions every {CHECK_INTERVAL} seconds...")
-
-# Get allow list from environment variable and split into a Python list
-ALLOW_LIST = [u.strip() for u in PLEX_USERS_ALLOW_LIST.split(',') if u.strip()]
-
 def is_user_allowed(username):
     return username in ALLOW_LIST
+
+def set_firewall(enabled):
+    """ Enables/disables ufw only if it isn't already in that state.
+        Returns (changed, previous_state). """
+    global firewall_enabled
+    previous = firewall_enabled
+    if previous == enabled:
+        return False, previous
+
+    args = ["ufw", "--force", "enable"] if enabled else ["ufw", "disable"]
+    result = subprocess.run(args, capture_output=True, text=True)
+    if result.returncode != 0:
+        print(f"{datetime.now()} - WARNING: '{' '.join(args)}' failed: {result.stderr.strip()}")
+        return False, previous
+
+    firewall_enabled = enabled
+    return True, previous
+
+def state_label(enabled):
+    if enabled is None:
+        return "unknown"
+    return "enabled" if enabled else "disabled"
 
 def show_active_sessions(plex_url, plex_token):
     try:
         plex = PlexServer(plex_url, plex_token, timeout=PLEX_REQUEST_TIMEOUT)
         sessions = plex.sessions()
         total = len(sessions)
-        allowedUserFound = False
+        allowed_user_found = False
+        descriptions = []
 
-        print(f"{datetime.now()} - Total active Plex sessions: {total}")
-        if total > 0:
-            for session in sessions:
-                # Use the username already embedded in the local session data instead of
-                # session.user, which lazily calls out to plex.tv and can hang/time out.
-                user = session.usernames[0] if session.usernames else "Unknown"
-                title = session.title
-                media_type = session.type
+        for session in sessions:
+            # Use the username already embedded in the local session data instead of
+            # session.user, which lazily calls out to plex.tv and can hang/time out.
+            user = session.usernames[0] if session.usernames else "Unknown"
+            title = session.title
+            media_type = session.type
 
-                if USE_ALLOW_LIST:
-                    allowed = is_user_allowed(user)
-                    print(f"{datetime.now()} - User: {user} is watching: {title} ({media_type}) | Allowed: {allowed}")
-                    if allowed:
-                        allowedUserFound = True
-                else:
-                    allowedUserFound = True
-                    print(f"{datetime.now()} - User: {user} is watching: {title} ({media_type}) | Allowed: All users allowed")
-
-            if allowedUserFound:
-                print(f"{datetime.now()} - Active Plex sessions of allowed users: Disabling UFW...")
-                print(f"{datetime.now()} - UFW: ", end='')
-                subprocess.run(["ufw", "disable"])
+            if USE_ALLOW_LIST:
+                allowed = is_user_allowed(user)
+                allowed_user_found = allowed_user_found or allowed
+                descriptions.append(f"{user} watching {title} ({media_type}) [{'allowed' if allowed else 'not allowed'}]")
             else:
-                print(f"{datetime.now()} - Active sessions found of NOT allowed users: Enabling UFW...")
-                print(f"{datetime.now()} - UFW: ", end='')
-                subprocess.run(["ufw", "--force", "enable"])
-        else:
-            print(f"{datetime.now()} - No Active Plex sessions found: Enabling UFW...")
-            print(f"{datetime.now()} - UFW: ", end='')
-            subprocess.run(["ufw", "--force", "enable"])
+                allowed_user_found = True
+                descriptions.append(f"{user} watching {title} ({media_type})")
+
+        desired_enabled = not (total > 0 and allowed_user_found)
+        changed, previous = set_firewall(desired_enabled)
+
+        summary = f"{total} session(s)"
+        if descriptions:
+            summary += ": " + "; ".join(descriptions)
+        transition = f"{state_label(previous)} -> {state_label(desired_enabled)}" if changed else "no change"
+        print(f"{datetime.now()} - Check: {summary} | Firewall: {state_label(desired_enabled)} ({transition})")
 
     except Exception as e:
-        print(f"{datetime.now()} - Error occurred: {e}")
-        print(f"{datetime.now()} - Enable UFW in case of error")
-        print(f"{datetime.now()} - UFW: ", end='')
-        subprocess.run(["ufw", "--force", "enable"])
-        print()
+        print(f"{datetime.now()} - Error occurred: {e} | Enabling firewall as a safe default")
+        set_firewall(True)
 
-# Run the function every minute
+print()
+print("--------------------------------------------------------------------------------------")
+print(f"{datetime.now()} - Starting Plex Active Sessions Monitor")
+print(f"{datetime.now()} - Container IP: {get_container_ip()} | Docker network: {DOCKER_NETWORK}")
+set_firewall(True)
+print(f"{datetime.now()} - Firewall enabled (initial state)")
+print(f"{datetime.now()} - Using Plex URL: {PLEX_URL}")
+print(f"{datetime.now()} - Using Plex Token: ...{PLEX_TOKEN[-4:]}")
+if USE_ALLOW_LIST:
+    print(f"{datetime.now()} - Using Allow List: {PLEX_USERS_ALLOW_LIST}")
+else:
+    print(f"{datetime.now()} - Not using Allow List: All users are allowed")
+print(f"{datetime.now()} - Monitoring for active sessions every {CHECK_INTERVAL} seconds...")
+print()
+
 while True:
     try:
-        print()
-        print(f"{datetime.now()} - Checking Plex sessions...")
         show_active_sessions(PLEX_URL, PLEX_TOKEN)
-        print(f"{datetime.now()} - Sleep: {CHECK_INTERVAL} seconds before next check")
-        print()
     except Exception as e:
         print(f"{datetime.now()} - Unexpected error occurred: {e}")
     time.sleep(CHECK_INTERVAL)
