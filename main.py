@@ -8,6 +8,7 @@ import subprocess
 PLEX_URL = os.getenv('PLEX_URL', 'http://default.local:32400')  # Default value if not set
 PLEX_TOKEN = os.getenv('PLEX_TOKEN', 'default_token')  # Default value if not set
 CHECK_INTERVAL = int(os.getenv('CHECK_INTERVAL', '60'))  # Check every 60 seconds by default
+PLEX_REQUEST_TIMEOUT = int(os.getenv('PLEX_REQUEST_TIMEOUT', '10'))  # Seconds before a Plex request is abandoned
 if 'PLEX_USERS_ALLOW_LIST' in os.environ and os.getenv('PLEX_USERS_ALLOW_LIST').strip():
     PLEX_USERS_ALLOW_LIST = os.getenv('PLEX_USERS_ALLOW_LIST') # Comma-separated list of allowed users
     USE_ALLOW_LIST = True
@@ -26,9 +27,9 @@ print("-------------------------------------------------------------------------
 print(f"{datetime.now()} - Starting Plex Active Sessions Monitor")
 print(f"{datetime.now()} - Enabling UFW...")
 print(f"{datetime.now()} - UFW ", end='')
-subprocess.run(["ufw", "enable"])
+subprocess.run(["ufw", "--force", "enable"])
 print(f"{datetime.now()} - Using Plex URL: {PLEX_URL}")
-print(f"{datetime.now()} - Using Plex Token: {PLEX_TOKEN}")
+print(f"{datetime.now()} - Using Plex Token: ...{PLEX_TOKEN[-4:]}")
 if USE_ALLOW_LIST:
     print(f"{datetime.now()} - Using Allow List: {PLEX_USERS_ALLOW_LIST}")
     
@@ -45,7 +46,7 @@ def is_user_allowed(username):
 
 def show_active_sessions(plex_url, plex_token):
     try:
-        plex = PlexServer(plex_url, plex_token)
+        plex = PlexServer(plex_url, plex_token, timeout=PLEX_REQUEST_TIMEOUT)
         sessions = plex.sessions()
         total = len(sessions)
         allowedUserFound = False
@@ -73,17 +74,17 @@ def show_active_sessions(plex_url, plex_token):
             else:
                 print(f"{datetime.now()} - Active sessions found of NOT allowed users: Enabling UFW...")
                 print(f"{datetime.now()} - UFW: ", end='')
-                subprocess.run(["ufw", "enable"])
+                subprocess.run(["ufw", "--force", "enable"])
         else:
             print(f"{datetime.now()} - No Active Plex sessions found: Enabling UFW...")
             print(f"{datetime.now()} - UFW: ", end='')
-            subprocess.run(["ufw", "enable"])
+            subprocess.run(["ufw", "--force", "enable"])
 
     except Exception as e:
         print(f"{datetime.now()} - Error occurred: {e}")
         print(f"{datetime.now()} - Enable UFW in case of error")
         print(f"{datetime.now()} - UFW: ", end='')
-        subprocess.run(["ufw", "enable"])
+        subprocess.run(["ufw", "--force", "enable"])
         print()
 
 # Run the function every minute

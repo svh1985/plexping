@@ -1,0 +1,10 @@
+.git
+.gitignore
+.venv
+venv
+.env
+.env.example
+.DS_Store
+.vscode
+__pycache__
+*.pyc
