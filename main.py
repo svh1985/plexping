@@ -9,6 +9,7 @@ PLEX_URL = os.getenv('PLEX_URL', 'http://default.local:32400')  # Default value 
 PLEX_TOKEN = os.getenv('PLEX_TOKEN', 'default_token')  # Default value if not set
 CHECK_INTERVAL = int(os.getenv('CHECK_INTERVAL', '60'))  # Check every 60 seconds by default
 PLEX_REQUEST_TIMEOUT = int(os.getenv('PLEX_REQUEST_TIMEOUT', '10'))  # Seconds before a Plex request is abandoned
+DOCKER_NETWORK = os.getenv('DOCKER_NETWORK', 'unknown')  # Name of the docker network this container was started on
 if 'PLEX_USERS_ALLOW_LIST' in os.environ and os.getenv('PLEX_USERS_ALLOW_LIST').strip():
     PLEX_USERS_ALLOW_LIST = os.getenv('PLEX_USERS_ALLOW_LIST') # Comma-separated list of allowed users
     USE_ALLOW_LIST = True
@@ -22,9 +23,17 @@ if not PLEX_URL or not PLEX_TOKEN or PLEX_URL == 'http://default.local:32400' or
     print(f"Exiting...")
     exit(1)
 
+def get_container_ip():
+    try:
+        result = subprocess.run(["hostname", "-I"], capture_output=True, text=True, check=True)
+        return result.stdout.split()[0]
+    except Exception:
+        return "unknown"
+
 print()
 print("--------------------------------------------------------------------------------------")
 print(f"{datetime.now()} - Starting Plex Active Sessions Monitor")
+print(f"{datetime.now()} - Container IP: {get_container_ip()} | Docker network: {DOCKER_NETWORK}")
 print(f"{datetime.now()} - Enabling UFW...")
 print(f"{datetime.now()} - UFW ", end='')
 subprocess.run(["ufw", "--force", "enable"])
