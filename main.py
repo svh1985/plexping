@@ -91,7 +91,11 @@ def show_active_sessions(plex_url, plex_token):
         if descriptions:
             summary += ": " + "; ".join(descriptions)
         transition = f"{state_label(previous)} -> {state_label(desired_enabled)}" if changed else "no change"
-        print(f"{datetime.now()} - Check: {summary} | Firewall: {state_label(desired_enabled)} ({transition})")
+        # Stay quiet on genuinely idle checks (nothing watching, nothing changed) so the
+        # logs aren't just the same line repeated every CHECK_INTERVAL; still log whenever
+        # there's session activity or the firewall state actually changes.
+        if total > 0 or changed:
+            print(f"{datetime.now()} - Check: {summary} | Firewall: {state_label(desired_enabled)} ({transition})")
 
     except Exception as e:
         print(f"{datetime.now()} - Error occurred: {e} | Enabling firewall as a safe default")
