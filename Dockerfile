@@ -3,7 +3,7 @@ FROM debian:latest
 ENV PATH="$PATH:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 # PLEX_URL and PLEX_TOKEN are required and must be supplied at "docker run" time (-e).
 
-# Install necessary packages: bash, ufw, nftables, Python, pip, and tini
+# Install necessary packages: bash, ufw, nftables, Python, pip, tini, and tzdata
 RUN apt-get -y update && apt-get install -y --no-install-recommends \
     bash \
     ufw \
@@ -12,7 +12,8 @@ RUN apt-get -y update && apt-get install -y --no-install-recommends \
     python3-pip \
     nano \
     curl \
-    tini
+    tini \
+    tzdata
 
 RUN sed -i -E 's/^\s*-A\ ufw-before-input\ -p\ icmp\ --icmp-type.*ACCEPT\s*/#\ \0/g' /etc/ufw/before.rules
 RUN sed -i -E 's/^\s*-A\ ufw-before-forward\ -p\ icmp\ --icmp-type.*ACCEPT\s*/#\ \0/g' /etc/ufw/before.rules

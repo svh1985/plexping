@@ -19,6 +19,7 @@ docker run -d \
   --security-opt no-new-privileges=true \
   --restart=unless-stopped \
   --log-opt max-size=10m --log-opt max-file=3 \
+  -v /etc/localtime:/etc/localtime:ro \
   -e PLEX_URL=$PLEX_URL -e PLEX_TOKEN=$PLEX_TOKEN -e PLEX_USERS_ALLOW_LIST=$PLEX_USERS_ALLOW_LIST -e CHECK_INTERVAL=$CHECK_INTERVAL \
   --network $DOCKER_NETWORK "${IP_ARGS[@]}" -p 8:8 --name plexping plexping
 echo ""
